@@ -40,9 +40,12 @@ The currently released v0.1.3 package does not load on v0.113.0: a `TypeLoadExce
 4. **Charismatic Form does not copy `ExplosivePower`** (applied by Dread's `WaterfallGiantDominion`; on its owner's death it damages every living player creature, which would hit Sakiko's teammates). Added to `ExcludedEnemyPowerTypes`; the N5 pure check expects 42 types.
 5. **Hype is not spent on hits Wuppy absorbs.** `CreatureCmd.Damage` now lets `Hook.ModifyPreBlockDamageTarget` redirect powered attacks on Wuppy's owner to the pet before block, and only the overkill reaches block. The Hype `BeforeDamageReceived` postfix mirrors that step (`ModifyPreBlockDamageTarget`, then `ModifyHpLost` in the `BeforeWuppy` phase) and spends Hype only when at least 1 damage would reach block. Not exercised in game: no test obtains Wuppy.
 
+## Checked, no change needed
+
+- **Canonical power tooltips.** `PowerModel.GetDumbHoverTip` now formats `{Amount}` as 1 instead of 0 on canonical models; live combat tooltips still use the real stack count. The mod's amount-less `HoverTipFactory.FromPower<T>()` calls cover only Dazzling, Hype, Melodia and Ardor, whose eng and zhs `description` strings contain no `{Amount}`, plus vanilla Strength, Thorns and MonsterDivinity, which now render as they do on vanilla cards. The 24 mod powers whose `description` uses `{Amount}` appear only as live combat tooltips, so no visible text changes. A future amount-less tooltip for one of those powers would show 1; pass the card's value then.
+
 ## Still open
 
-- **Power tooltips on cards show 1 instead of 0.** Canonical powers now format `{Amount}` as 1. 25 `HoverTipFactory.FromPower<T>()` calls without an amount are affected; pass the card's value or drop `{Amount}` per power.
 - **Release metadata** for a beta package: mod version, `TargetGameVersion`/`TargetGameCommit`, `min_game_version`.
 
 ## Lower-priority notes
