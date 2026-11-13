@@ -2,7 +2,7 @@
 
 Audit date: 2026-11-12. From STS2 `v0.111.0` (`41cef1ea`) to public-beta `v0.113.0` (`16ac0fe3`, built 2026-11-12). The engine executable is byte-identical between the two builds; only game code and the game PCK changed. The main Steam branch stays on v0.111.0 until Mega Crit promotes the beta.
 
-This is an uncommitted port in the working tree, not a release. The package version, `ModEntryPoint.TargetGameVersion`/`TargetGameCommit`, the manifest `min_game_version` and the other docs still name v0.111.0.
+The port lives on branch `game-v0.113-port`; `main` keeps targeting v0.111.0 until the beta is promoted, because one DLL cannot load on both builds. It is not a release: the package version, `ModEntryPoint.TargetGameVersion`/`TargetGameCommit`, the manifest `min_game_version` and the other docs still name v0.111.0.
 
 ## What v0.113.0 changed
 
@@ -32,15 +32,18 @@ Official notes: Steam "Beta Patch Notes - v0.113.0". Those relevant to this mod:
 
 The currently released v0.1.3 package does not load on v0.113.0: a `TypeLoadException` for `AmbergrisPower` aborts the whole mod load. Beta players need a rebuilt package.
 
-## Open decisions (not changed)
+## Behavior decisions (applied 2026-11-12)
 
-1. **Self-applied debuffs last one round less.** `PowerCmd.Apply` now sets `SkipNextDurationTick` on a player debuff only when it is applied during the enemy turn. Amoris (1 Weak) and Timoris (1 Frail) trigger on draw, during Sakiko's turn, so they now expire at the end of the next enemy turn instead of one round later; copied debuffs behave the same. This matches vanilla. To keep the v0.111.0 duration, set `SkipNextDurationTick = true` on a newly created power, as vanilla `Doubt` does. The N3 power-copy and N5 Doloris assertions encode the old rule and fail until this is decided.
-2. **Dread unlock now needs Sakiko at A10.** `ProgressSaveManager.UpdateEpochsPostRun` requires A10 stats for every ID in `ModelDb.AllCharacters`, which `CharacterRegistryPatch` extends with Sakiko. With the mod installed, nobody unlocks Dread without Sakiko at A10, and the Daily Run epoch needs at least one Sakiko run. Option: keep Sakiko out of `AllCharacters` while `UpdateEpochsPostRun` runs.
-3. **Custom runs now get Ocean of Memories.** `SakikoStartingRoomPatch` and `SakikoMultiplayerNeowPatch` test `GameMode == Standard`, which now includes custom runs. Add `!runState.IsCustomGame` to keep v0.111.0 behavior.
-4. **Charismatic Form can copy Dread's `ExplosivePower`** (from `WaterfallGiantDominion`). When Sakiko dies it damages teammates. Add it to `CharismaticFormPower.ExcludedEnemyPowerTypes` and update the N5 pure count (41 → 42).
-5. **Hype and Wuppy.** `CreatureCmd.Damage` now lets `Hook.ModifyPreBlockDamageTarget` redirect damage before block; the Wuppy event relic absorbs hits on its owner. `HypeDamageBlockLossPatch` spends Hype from the incoming amount alone, so a hit Wuppy fully absorbs still costs a stack.
-6. **Power tooltips on cards show 1 instead of 0.** Canonical powers now format `{Amount}` as 1. 25 `HoverTipFactory.FromPower<T>()` calls without an amount are affected; pass the card's value or drop `{Amount}` per power.
-7. **Release line.** One DLL cannot target both builds (relic overrides, removed types, changed patch targets). Either keep `main` on v0.111.0 and port on a branch for a separate beta package, or add a build property with `#if` at the roughly twelve divergent sites.
+1. **Self-applied debuffs follow the new vanilla rule.** `PowerCmd.Apply` now sets `SkipNextDurationTick` on a player debuff only when it is applied during the enemy turn. Amoris (1 Weak) and Timoris (1 Frail) trigger on draw, during Sakiko's turn, so they now expire at the end of the next enemy turn instead of one round later; copied debuffs behave the same. Kept as vanilla. The N3 power-copy and N5 Doloris/Oblivionis checks now expect the skip exactly when the debuff is applied on the enemy turn.
+2. **Vanilla unlocks ignore Sakiko.** `ProgressSaveManager.UpdateEpochsPostRun` requires stats for every ID in `ModelDb.AllCharacters` (which `CharacterRegistryPatch` extends with Sakiko) for the Daily Run, Dread and Orobas epochs, and A10 on each for Dread. `SakikoAllCharactersEpochPatch` transpiles that single read to vanilla characters only, so installing the mod does not gate those unlocks behind Sakiko. Diagnostic runs that narrow `AllCharacters` to Sakiko alone keep the unfiltered list, since an empty list would satisfy the Dread check vacuously.
+3. **Custom runs keep vanilla Neow.** `SakikoStartingRoomPatch` and `SakikoMultiplayerNeowPatch` also require `!IsCustomGame`, since custom runs are now `GameMode.Standard`.
+4. **Charismatic Form does not copy `ExplosivePower`** (applied by Dread's `WaterfallGiantDominion`; on its owner's death it damages every living player creature, which would hit Sakiko's teammates). Added to `ExcludedEnemyPowerTypes`; the N5 pure check expects 42 types.
+5. **Hype is not spent on hits Wuppy absorbs.** `CreatureCmd.Damage` now lets `Hook.ModifyPreBlockDamageTarget` redirect powered attacks on Wuppy's owner to the pet before block, and only the overkill reaches block. The Hype `BeforeDamageReceived` postfix mirrors that step (`ModifyPreBlockDamageTarget`, then `ModifyHpLost` in the `BeforeWuppy` phase) and spends Hype only when at least 1 damage would reach block. Not exercised in game: no test obtains Wuppy.
+
+## Still open
+
+- **Power tooltips on cards show 1 instead of 0.** Canonical powers now format `{Amount}` as 1. 25 `HoverTipFactory.FromPower<T>()` calls without an amount are affected; pass the card's value or drop `{Amount}` per power.
+- **Release metadata** for a beta package: mod version, `TargetGameVersion`/`TargetGameCommit`, `min_game_version`.
 
 ## Lower-priority notes
 
@@ -52,22 +55,21 @@ The currently released v0.1.3 package does not load on v0.113.0: a `TypeLoadExce
 
 ## Test harness
 
-- N6's pure assertion count is data-dependent: the status loop gained `Sadness`, so it is 181, not the 179 in `Invoke-NativeN6ContractTest.ps1`.
-- Under the new RNG, seed `N6SAKIKO001` offers a second A Split Moment, which re-runs the N6 contract in a later combat with 2 Strength; its Orange Milk Jelly damage check then fails. The first pass succeeds. The contract should run once per run.
+- N6's pure assertion count is data-dependent: the status loop gained `Sadness`, so `Invoke-NativeN6ContractTest.ps1` now expects 181.
+- Under the new RNG, seed `N6SAKIKO001` offers a second A Split Moment, which re-ran the N6 contract in a later combat with leftover Strength. The contract now runs once per game process.
+- `NCardPlayQueue.OnLocalCardPlayed` now logs `[ERROR]` when a local hand card is enqueued without a hand holder. The N3 visual-queue scenario adds its hand copy with native visuals so it has one.
 - `artifacts/*/game` copies hold the v0.111.0 PCK but junction `data_sts2_windows_x86_64` to the Steam install, which now holds the v0.113.0 `sts2.dll`. They are invalid for either version.
 
 ## Verification (isolated copy `artifacts/v0113-port/game`)
 
-Passed on the final working-tree package:
+All passed on the package built from the decisions commit:
 
 - `Test-NativePackage.ps1`.
-- Loader smoke in eng and zhs: all patches apply; startup validation and the N3 (31), N5 (608), N6 (181) and N7 audio (18) pure suites pass.
-- N4 catalog in eng and zhs.
+- Loader smoke in eng and zhs: all patches (including the epoch transpiler) apply; startup validation and the N3 (31), N5 (608), N6 (181) and N7 audio (18) pure suites pass.
+- N3, N5 and N6 contracts, including N6's save/reload.
 - `Invoke-Sts2MechanicsTests.ps1`, `Invoke-NativeGameplaySmokeTest.ps1` (Sakiko combat/save/reload and the vanilla Ironclad regression), `Invoke-NativeStartingRoomTest.ps1 -Choice 0`, `Invoke-AncientRewardTests.ps1`.
+- `Invoke-NativeMultiplayerContractTest.ps1`: vanilla, mixed-host, mixed-client, duplicate and four-player scenarios produced matching checksums and snapshots on every peer.
+- `Invoke-NativeN7FullRunTest.ps1`: AutoSlay victory, every lifecycle save reloaded, and the final victory reload passed.
+- N4 catalog in eng and zhs (on the earlier port commit; localization has not changed since).
 
-Failed, for the causes above:
-
-- N3 and N5 stop at the player-debuff duration assertions (decision 1). Later scenarios in those runs were not reached.
-- N6 fails on the assertion count literal and the re-triggered contract (see Test harness).
-
-Not run: multiplayer, N7 full run, Blitz or Dread runs as Sakiko, and an in-game look at the eight-button character select and the card library filters.
+Not covered: a Wuppy hit on Sakiko with Hype, the epoch filter with a real vanilla roster (diagnostic runs narrow `AllCharacters` to Sakiko), a custom run, Blitz or Dread runs as Sakiko, and an in-game look at the eight-button character select and the card library filters.

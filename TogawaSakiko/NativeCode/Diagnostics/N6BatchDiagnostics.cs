@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -30,8 +29,6 @@ namespace TogawaSakiko.NativeCode.Diagnostics;
 
 internal static class N6BatchDiagnostics
 {
-    private sealed class Session;
-
     private sealed class ProbeReward : Reward
     {
         private readonly bool _selectionSucceeds;
@@ -64,23 +61,22 @@ internal static class N6BatchDiagnostics
         }
     }
 
-    private static readonly ConditionalWeakTable<CombatState, Session> Sessions = new();
+    // Once per game process: the test seed can offer another A Split Moment later in the
+    // run (it does on v0.113.0), and a later combat must not re-run the contract with
+    // state left over from the first pass.
+    private static bool _started;
 
     public static async Task RunInCombatAsync(PlayerChoiceContext choiceContext, CardModel sourceCard)
     {
-        if (!NativeSmokeTrace.N6ContractEnabled)
+        if (!NativeSmokeTrace.N6ContractEnabled || _started)
         {
             return;
         }
+        _started = true;
 
         CombatState combatState = sourceCard.CombatState as CombatState
             ?? sourceCard.Owner.Creature.CombatState as CombatState
             ?? throw Failure("could not resolve the active combat");
-        if (Sessions.TryGetValue(combatState, out _))
-        {
-            return;
-        }
-        Sessions.Add(combatState, new Session());
 
         Player player = sourceCard.Owner;
         CombatRoom room = player.RunState.CurrentRoom as CombatRoom
