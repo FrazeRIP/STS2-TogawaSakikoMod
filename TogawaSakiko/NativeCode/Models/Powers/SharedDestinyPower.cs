@@ -33,7 +33,7 @@ public sealed class SharedDestinyPower : PowerModel
         if (target == Owner &&
             amount > 0m &&
             power.Type == PowerType.Buff &&
-            power is not AmbergrisPower and not SharedDestinyPower &&
+            power is not ExtraTurnPower and not SharedDestinyPower &&
             !target.HasPower(power.Id))
         {
             GetInternalData<Data>().NewlyAppliedBuffs.Add(power);

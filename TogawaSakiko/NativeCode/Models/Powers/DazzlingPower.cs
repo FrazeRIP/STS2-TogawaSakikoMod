@@ -27,7 +27,7 @@ public sealed class DazzlingPower : PowerModel
         if (amount <= 0m || power.Amount <= 0 ||
             power.Owner != Owner ||
             power.TypeForCurrentAmount != PowerType.Buff ||
-            power is MonsterDivinityPower or AmbergrisPower)
+            power is MonsterDivinityPower or ExtraTurnPower)
         {
             return;
         }

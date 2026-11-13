@@ -119,7 +119,7 @@ internal static class OceanStartingRoomDiagnostics
             "normal blessing speech icon is missing");
         EventOption[] rewardOptions = initialOptions.Take(2).ToArray();
         EventOption selectedReward = initialOptions[choice];
-        using IDisposable selector = CardSelectCmd.UseSelector(new MultiplayerStartingEventDiagnostics.FirstCardSelector(), localOnly: true);
+        using IDisposable selector = DiagnosticCardSelectors.UseLocal(new MultiplayerStartingEventDiagnostics.FirstCardSelector());
 
         // Exercise the same routed native button entry point used by the visible UI.
         scene.OptionButtons.ElementAt(choice).ForceClick();

@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Models.Powers;
 using TogawaSakiko.NativeCode.Content;
 using TogawaSakiko.NativeCode.Models.Powers;
 using SakikoCrueltyPower = TogawaSakiko.NativeCode.Models.Powers.CrueltyPower;
+using EncorePower = TogawaSakiko.NativeCode.Models.Powers.EncorePower;
 
 namespace TogawaSakiko.NativeCode.Patches;
 

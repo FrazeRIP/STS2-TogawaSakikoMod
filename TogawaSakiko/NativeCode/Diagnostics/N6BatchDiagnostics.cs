@@ -258,7 +258,10 @@ internal static class N6BatchDiagnostics
             target);
         Require(targetBlockBefore + 100m - target.Block == 12m &&
                 player.Creature.GetPower<OneTwoPunchPower>() is null,
-            "Orange Milk Jelly did not double exactly one Attack and consume itself");
+            "Orange Milk Jelly did not double exactly one Attack and consume itself " +
+            $"(blockLost={targetBlockBefore + 100m - target.Block}, " +
+            $"remainingDoubleTap={player.Creature.GetPower<OneTwoPunchPower>()?.Amount.ToString() ?? "none"}, " +
+            $"strength={player.Creature.GetPower<StrengthPower>()?.Amount ?? 0})");
         await CardPileCmd.RemoveFromCombat(doubled, skipVisuals: true);
         await RemoveAddedBlockAsync(choiceContext, target, targetBlockBefore);
 
@@ -391,7 +394,7 @@ internal static class N6BatchDiagnostics
             decimal blockBeforePlay = target.Block;
             TheMoonlightSonataCard moonlight;
             // An empty selection skips Moonlight Sonata's purge so only its damage is measured.
-            using (CardSelectCmd.PushSelector(new TestCardSelector()))
+            using (DiagnosticCardSelectors.Push(new TestCardSelector()))
             {
                 moonlight = await CreateAndAutoPlayAsync<TheMoonlightSonataCard>(
                     combatState,

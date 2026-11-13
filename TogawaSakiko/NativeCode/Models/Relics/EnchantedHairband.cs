@@ -11,5 +11,5 @@ public sealed class EnchantedHairband : BlazingHairband
     // Orobas owns replacement; this relic must not remove another eligible relic.
     public override Task AfterObtained() => Task.CompletedTask;
 
-    public override bool IsAllowed(IRunState runState) => false;
+    protected override bool IsAllowedInternal(IRunState runState) => false;
 }

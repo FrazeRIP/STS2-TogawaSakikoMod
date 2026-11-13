@@ -524,6 +524,8 @@ internal static class NativeRuntimeValidationPatch
         ];
 
         _ = character.Title.GetFormattedText();
+        // Read by the Dread select screen and Blitz merchant entries since game v0.113.0.
+        _ = character.ShortTitle.GetFormattedText();
         _ = new LocString("characters", character.CharacterSelectDesc).GetFormattedText();
         foreach (CardModel card in cards)
         {

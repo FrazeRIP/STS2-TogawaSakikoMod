@@ -31,7 +31,7 @@ public sealed class AnotherMask : SakikoRelicModel
         }
     }
 
-    public override bool IsAllowed(IRunState runState) => runState.Players.Any(player =>
+    protected override bool IsAllowedInternal(IRunState runState) => runState.Players.Any(player =>
         player.Relics.OfType<StarterRelicTogawaSakiko>().Any(relic => !relic.IsMelted));
 
     public override async Task AfterObtained()

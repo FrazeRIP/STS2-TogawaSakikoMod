@@ -15,6 +15,7 @@ using TogawaSakiko.NativeCode.Models.Powers;
 using TogawaSakiko.NativeCode.Presentation.Godot;
 using TogawaSakiko.NativeCode.Tracking;
 using SakikoCrueltyPower = TogawaSakiko.NativeCode.Models.Powers.CrueltyPower;
+using EncorePower = TogawaSakiko.NativeCode.Models.Powers.EncorePower;
 
 namespace TogawaSakiko.NativeCode.Diagnostics;
 

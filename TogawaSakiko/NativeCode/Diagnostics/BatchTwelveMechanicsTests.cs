@@ -83,14 +83,14 @@ internal static class BatchTwelveMechanicsTests
                 draw.Add(c);
             }
             var sora = await Card<SoraNoMusicaCard>(upgraded);
-            using (CardSelectCmd.PushSelector(new Select([draw[1], draw[4]], upgraded ? 6 : 4, require)))
+            using (DiagnosticCardSelectors.Push(new Select([draw[1], draw[4]], upgraded ? 6 : 4, require)))
                 await sora.OnPlayWrapper(context, null, false, Zero);
             require(owner.Creature.GetPower<MegaCrit.Sts2.Core.Models.Powers.EnergyNextTurnPower>()?.Amount == 1, "Sora grants one next-turn energy");
             var drawn = (await CardPileCmd.Draw(context, 2, owner)).ToArray();
             require(drawn.SequenceEqual(new[] { draw[1], draw[4] }) && sora.Pile?.Type == PileType.Exhaust, "Sora preserves chosen draw order with Exhaust");
             sora = await Card<SoraNoMusicaCard>(upgraded);
             var oldOrder = PileType.Draw.GetPile(owner).Cards.ToArray();
-            using (CardSelectCmd.PushSelector(new Select([], Math.Min(upgraded ? 6 : 4, oldOrder.Length), require)))
+            using (DiagnosticCardSelectors.Push(new Select([], Math.Min(upgraded ? 6 : 4, oldOrder.Length), require)))
                 await sora.OnPlayWrapper(context, null, false, Zero);
             require(PileType.Draw.GetPile(owner).Cards.SequenceEqual(oldOrder), "Sora permits choosing zero");
             await Clear();
@@ -98,7 +98,7 @@ internal static class BatchTwelveMechanicsTests
             var previews = TogawaSakiko.NativeCode.Presentation.SakikoCardHoverTips.CreateVariantPreviews(true, upgraded);
             require(previews.Count == 4 && previews.All(c => c is not EtherCard && c.IsUpgraded == upgraded), "Ave hover previews match four options");
             var before = owner.Deck.Cards.ToHashSet();
-            using (CardSelectCmd.PushSelector(new Select([], 0, require))) await ave.OnPlayWrapper(context, null, false, Zero);
+            using (DiagnosticCardSelectors.Push(new Select([], 0, require))) await ave.OnPlayWrapper(context, null, false, Zero);
             var added = owner.Deck.Cards.Except(before).ToArray();
             require(added.Length == 1 && added[0] is not EtherCard && added[0].IsUpgraded == upgraded, "Ave adds one selected permanent element with correct upgrade");
             require(PileType.Hand.GetPile(owner).Cards.Count == 1 && ReferenceEquals(PileType.Hand.GetPile(owner).Cards.Single().DeckVersion, added[0]) && ave.Pile?.Type == PileType.Exhaust,

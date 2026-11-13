@@ -96,7 +96,7 @@ internal static class Sts2MechanicsDiagnostics
         var moon = await PersistentDeckMutation.AddCanonicalWithCombatCopyAsync<TheMoonlightSonataCard>(
             owner, skipPersistentVisuals: true);
         decimal blockBeforeMoon = enemy.Block;
-        using (CardSelectCmd.PushSelector(new Selector(moon.PersistentCard!)))
+        using (DiagnosticCardSelectors.Push(new Selector(moon.PersistentCard!)))
             await moon.CombatCard!.OnPlayWrapper(context, enemy, isAutoPlay: false, Zero);
         Require(!owner.Deck.Cards.Contains(moon.PersistentCard!) && moon.CombatCard!.HasBeenRemovedFromState &&
                 blockBeforeMoon - enemy.Block == 15m,
@@ -145,7 +145,7 @@ internal static class Sts2MechanicsDiagnostics
         }
         Require(!TogawaSakiko.NativeCode.Presentation.PurgeCardLocationTips.IsVisibleFor(first.PersistentCard!),
             "location tip leaked after selection scope ended");
-        using (CardSelectCmd.PushSelector(new Selector(first.PersistentCard!)))
+        using (DiagnosticCardSelectors.Push(new Selector(first.PersistentCard!)))
             await WishFulfilledCard.ChooseAndPurgeAsync(context, owner,
                 new MegaCrit.Sts2.Core.Localization.LocString("cards", "TOGAWASAKIKO-WISH_FULFILLED_CARD.selectionScreenPrompt"));
         Require(!owner.Deck.Cards.Contains(first.PersistentCard!) && linked.All(c => c.HasBeenRemovedFromState),
@@ -345,7 +345,7 @@ internal static class Sts2MechanicsDiagnostics
             var perdere = combat.CreateCard<PerdereOmniaCard>(owner);
             if (upgraded) CardCmd.Upgrade(perdere, MegaCrit.Sts2.Core.Nodes.CommonUi.CardPreviewStyle.None);
             await CardPileCmd.AddGeneratedCardToCombat(perdere, PileType.Hand, owner);
-            using (CardSelectCmd.PushSelector(new BatchSelector(curses.ToArray(), count, true)))
+            using (DiagnosticCardSelectors.Push(new BatchSelector(curses.ToArray(), count, true)))
                 await perdere.OnPlayWrapper(context, null, false, zero);
             Require(curses.All(c => c.HasBeenRemovedFromState) && copies.All(c => c.HasBeenRemovedFromState),
                 "Perdere failed to remove selected permanent Curses and combat copies");
@@ -355,14 +355,14 @@ internal static class Sts2MechanicsDiagnostics
             if (upgraded) CardCmd.Upgrade(wish, MegaCrit.Sts2.Core.Nodes.CommonUi.CardPreviewStyle.None);
             var targets = new List<CardModel> { wishPair.PersistentCard! };
             for (int i = 1; i < count; i++) targets.Add((await PersistentDeckMutation.AddCanonicalAsync<DefendTogawaSakiko>(owner, skipVisuals: true)).cardAdded);
-            using (CardSelectCmd.PushSelector(new BatchSelector(targets.ToArray(), count)))
+            using (DiagnosticCardSelectors.Push(new BatchSelector(targets.ToArray(), count)))
                 await wish.OnPlayWrapper(context, null, false, zero);
             Require(targets.All(c => c.HasBeenRemovedFromState), "Wish multi-purge or self-purge failed");
         }
         var kiss = combat.CreateCard<KillKiSSCard>(owner);
         await CardPileCmd.AddGeneratedCardToCombat(kiss, PileType.Hand, owner);
         int desiresBefore = owner.Deck.Cards.OfType<DesireCard>().Count();
-        using (CardSelectCmd.PushSelector(new Selector(null))) await kiss.OnPlayWrapper(context, combat.GetOpponentsOf(owner.Creature).First(c => c.IsHittable), false, zero);
+        using (DiagnosticCardSelectors.Push(new Selector(null))) await kiss.OnPlayWrapper(context, combat.GetOpponentsOf(owner.Creature).First(c => c.IsHittable), false, zero);
         var addedDesire = owner.Deck.Cards.OfType<DesireCard>().Last();
         Require(owner.Deck.Cards.OfType<DesireCard>().Count() == desiresBefore + 1 &&
             PersistentDeckMutation.SnapshotLinkedCombatCopies(addedDesire).Any(c => c.Pile?.Type == PileType.Hand),
@@ -385,23 +385,23 @@ internal static class Sts2MechanicsDiagnostics
         }
         var blocks = opponents.Select(c => c.Block).ToArray();
         // A skip selector must never be invoked: Kao is mandatory and random.
-        using (CardSelectCmd.PushSelector(new BatchSelector([], -1))) await kao.OnPlayWrapper(context, null, false, zero);
+        using (DiagnosticCardSelectors.Push(new BatchSelector([], -1))) await kao.OnPlayWrapper(context, null, false, zero);
         Require(food.PersistentCard!.HasBeenRemovedFromState && food.CombatCard!.HasBeenRemovedFromState && !temporary.HasBeenRemovedFromState,
             "Kao did not purge the exact persistent Desire and its combat copy");
         Require(opponents.Select((enemy, i) => blocks[i] - enemy.Block).All(x => x == 10), "Kao AoE damage incorrect");
         blocks = opponents.Select(c => c.Block).ToArray();
-        using (CardSelectCmd.PushSelector(new BatchSelector([], -1))) await kao.OnPlayWrapper(context, null, false, zero);
+        using (DiagnosticCardSelectors.Push(new BatchSelector([], -1))) await kao.OnPlayWrapper(context, null, false, zero);
         Require(opponents.Select((enemy, i) => blocks[i] - enemy.Block).All(x => x == 10), "Kao still damages enemies with no removable Desire");
         var moon = combat.CreateCard<TheMoonlightSonataCard>(owner);
         await CardPileCmd.AddGeneratedCardToCombat(moon, PileType.Hand, owner);
         int deckCount = owner.Deck.Cards.Count;
         int blockBefore = opponents[0].Block;
-        using (CardSelectCmd.PushSelector(new Selector(null))) await moon.OnPlayWrapper(context, opponents[0], false, zero);
+        using (DiagnosticCardSelectors.Push(new Selector(null))) await moon.OnPlayWrapper(context, opponents[0], false, zero);
         Require(owner.Deck.Cards.Count == deckCount && blockBefore - opponents[0].Block == 15, "Moonlight skip prevented damage");
         var daten = combat.CreateCard<DatenCard>(owner);
         await CardPileCmd.AddGeneratedCardToCombat(daten, PileType.Hand, owner);
         blockBefore = opponents[0].Block;
-        using (CardSelectCmd.PushSelector(new Selector(null))) await daten.OnPlayWrapper(context, opponents[0], false, zero);
+        using (DiagnosticCardSelectors.Push(new Selector(null))) await daten.OnPlayWrapper(context, opponents[0], false, zero);
         Require(owner.Deck.Cards.Count == deckCount && blockBefore - opponents[0].Block == 13, "Daten skip prevented damage");
     }
 
@@ -471,13 +471,13 @@ internal static class Sts2MechanicsDiagnostics
             var power = owner.Creature.GetPower<FearlessPower>()!;
             Require(power.Amount == (upgraded ? 2 : 1), "Fearless wrong duration");
             int count = owner.Deck.Cards.Count;
-            using (CardSelectCmd.PushSelector(new Selector(null)))
+            using (DiagnosticCardSelectors.Push(new Selector(null)))
                 await power.BeforeSideTurnEnd(context, CombatSide.Player, [owner.Creature]);
             Require(owner.Deck.Cards.Count == count && (upgraded ? power.Amount == 1 : !owner.Creature.HasPower<FearlessPower>()),
                 "Fearless skip did not consume one opportunity");
             if (upgraded)
             {
-                using (CardSelectCmd.PushSelector(new Selector(fateOther.cardAdded)))
+                using (DiagnosticCardSelectors.Push(new Selector(fateOther.cardAdded)))
                     await power.BeforeSideTurnEnd(context, CombatSide.Player, [owner.Creature]);
                 Require(fateOther.cardAdded.HasBeenRemovedFromState && !owner.Creature.HasPower<FearlessPower>(),
                     "Fearless upgraded second optional purge failed to expire");
@@ -513,7 +513,7 @@ internal static class Sts2MechanicsDiagnostics
             var sacrifice = await PersistentDeckMutation.AddCanonicalAsync<DesireCard>(owner, skipVisuals: true);
             int block = enemy.Block;
             await CardPileCmd.Add(played, PileType.Hand);
-            using (CardSelectCmd.PushSelector(new Selector(sacrifice.cardAdded)))
+            using (DiagnosticCardSelectors.Push(new Selector(sacrifice.cardAdded)))
                 await played.OnPlayWrapper(context, enemy, false,
                     Zero);
             Require(sacrifice.cardAdded.HasBeenRemovedFromState && enemy.Block == block && played.Pile?.Type == PileType.Exhaust,
@@ -544,7 +544,7 @@ internal static class Sts2MechanicsDiagnostics
         }
         if (enemy.CurrentHp > 1) await CreatureCmd.Damage(context, enemy, enemy.CurrentHp - 1, ValueProp.Unpowered, owner.Creature);
         var finalSacrifice = await PersistentDeckMutation.AddCanonicalAsync<DesireCard>(owner, skipVisuals: true);
-        using (CardSelectCmd.PushSelector(new Selector(finalSacrifice.cardAdded)))
+        using (DiagnosticCardSelectors.Push(new Selector(finalSacrifice.cardAdded)))
             await other.CombatCard!.OnPlayWrapper(context, enemy, false,
                 Zero);
         await CreatureCmd.Damage(context, enemy, enemy.CurrentHp, ValueProp.Unpowered, owner.Creature);

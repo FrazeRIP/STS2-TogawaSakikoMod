@@ -154,7 +154,7 @@ internal static class MultiplayerContractDiagnostics
             return Player.CreateForNewRun(character, UnlockState.all, (ulong)index);
         }).ToArray();
         RunState state = RunState.CreateForNewRun(players,
-            ActModel.GetDefaultList().Select(act => act.ToMutable()).ToArray(), [], GameMode.Standard, 0, seed);
+            ActModel.GetDefaultList().Select(act => act.ToMutable()).ToArray(), [], GameMode.Standard, isCustom: false, 0, seed);
         RunManager manager = RunManager.Instance;
         manager.SetUpTest(state, _service, disableCombatStateSync: false, shouldSave: MultiplayerStartingEventDiagnostics.Enabled);
         manager.ChecksumTracker.IsEnabled = true;
@@ -237,7 +237,7 @@ internal static class MultiplayerContractDiagnostics
         int[] originalDeckCounts = players.Select(player => player.Deck.Cards.Count).ToArray();
         if (scenario != "vanilla")
         {
-            using IDisposable selector = CardSelectCmd.UseSelector(new FirstCardSelector(), localOnly: true);
+            using IDisposable selector = DiagnosticCardSelectors.UseLocal(new FirstCardSelector());
             int expectedRemovals = players.Count(player => player.Character is SakikoCharacter);
             foreach (Player owner in players)
             {
