@@ -44,9 +44,9 @@ The currently released v0.1.3 package does not load on v0.113.0: a `TypeLoadExce
 
 - **Canonical power tooltips.** `PowerModel.GetDumbHoverTip` now formats `{Amount}` as 1 instead of 0 on canonical models; live combat tooltips still use the real stack count. The mod's amount-less `HoverTipFactory.FromPower<T>()` calls cover only Dazzling, Hype, Melodia and Ardor, whose eng and zhs `description` strings contain no `{Amount}`, plus vanilla Strength, Thorns and MonsterDivinity, which now render as they do on vanilla cards. The 24 mod powers whose `description` uses `{Amount}` appear only as live combat tooltips, so no visible text changes. A future amount-less tooltip for one of those powers would show 1; pass the card's value then.
 
-## Still open
+## Game source
 
-- The v0.113.0 decompile used for this audit lives only in a session scratchpad; `CLAUDE.md` still points at `Recovered/v0.111.0-41cef1ea` as the API source.
+`X:\Projects\SlayTheSpire2\Recovered\v0.113.0-16ac0fe3` is a GDRE v2.5.0-beta.4 full recovery of this build (same tool and layout as `v0.111.0-41cef1ea`), made from the isolated copy's PCK with `--csharp-assembly` pinned to the audited `sts2.dll` (SHA-256 `a6cc282c…`). GDRE extracted all 17,357 PCK files without errors and wrote the decompiled C# (3,921 files) and GDScript (56 files), then crashed in its final step that compiles the recovered C# project; the tree therefore has no `.godot` build cache. The only directories it lacks compared with the v0.111.0 tree are the nine that v0.113.0 removed. The local, gitignored `CLAUDE.md` names it as the API source for this branch.
 
 ## Lower-priority notes
 
