@@ -14,9 +14,9 @@ namespace TogawaSakiko.NativeCode.Bootstrap;
 public static class ModEntryPoint
 {
     public const string ModId = "TogawaSakiko";
-    public const string ModVersion = "v0.1.3";
-    public const string TargetGameVersion = "v0.111.0";
-    public const string TargetGameCommit = "41cef1ea";
+    public const string ModVersion = "v0.2.0-beta.1";
+    public const string TargetGameVersion = "v0.113.0";
+    public const string TargetGameCommit = "16ac0fe3";
     public const string BootstrapProbePath = "res://TogawaSakiko/bootstrap/native_bootstrap_probe.tres";
 
     private static readonly GameLogger Logger = new(ModId, LogType.Generic);
