@@ -2,7 +2,7 @@
 
 Audit date: 2026-11-12. From STS2 `v0.111.0` (`41cef1ea`) to public-beta `v0.113.0` (`16ac0fe3`, built 2026-11-12). The engine executable is byte-identical between the two builds; only game code and the game PCK changed. The main Steam branch stays on v0.111.0 until Mega Crit promotes the beta.
 
-The port lives on branch `game-v0.113-port`; `main` keeps targeting v0.111.0 until the beta is promoted, because one DLL cannot load on both builds. The branch builds package `0.2.0-beta.1` (csproj `Version`/`InformationalVersion`, manifest `version`, `ModEntryPoint.ModVersion`), targets `v0.113.0`/`16ac0fe3` in `ModEntryPoint`, and declares `min_game_version` `0.113.0`, so the game refuses it on v0.111.0 instead of failing to load it. The phase docs, generators and catalog baselines still name v0.111.0 as their historical target.
+The port was developed on branch `game-v0.113-port` and merged into `main` on 2026-12-29, before the beta was promoted. One DLL cannot load on both builds, so v0.111.0 needs the 0.1.3 source at commit `c511912`. `main` now builds package `0.2.0-beta.1` (csproj `Version`/`InformationalVersion`, manifest `version`, `ModEntryPoint.ModVersion`), targets `v0.113.0`/`16ac0fe3` in `ModEntryPoint`, and declares `min_game_version` `0.113.0`, so the game refuses it on v0.111.0 instead of failing to load it. The phase docs, generators and catalog baselines still name v0.111.0 as their historical target.
 
 ## What v0.113.0 changed
 

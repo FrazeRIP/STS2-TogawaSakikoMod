@@ -4,7 +4,7 @@
 
 Supported game build: Slay the Spire 2 `v0.111.0` (`41cef1ea`).
 
-Beta package `0.2.0-beta.1` (branch `game-v0.113-port`) instead requires the Steam `public-beta` branch, game `v0.113.0` (`16ac0fe3`). Its manifest declares `min_game_version` `0.113.0`, so the game refuses it on v0.111.0 with an unsupported-version error. Packages built for v0.111.0 do not load on v0.113.0.
+Beta package `0.2.0-beta.1` (built from `main` since 2026-12-29) instead requires the Steam `public-beta` branch, game `v0.113.0` (`16ac0fe3`). Its manifest declares `min_game_version` `0.113.0`, so the game refuses it on v0.111.0 with an unsupported-version error. Packages built for v0.111.0 do not load on v0.113.0.
 
 This release is self-contained. BaseLib is not required and should not be copied into the Togawa folder.
 
