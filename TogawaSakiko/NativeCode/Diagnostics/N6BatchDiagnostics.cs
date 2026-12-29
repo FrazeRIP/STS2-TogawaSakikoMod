@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -30,8 +29,6 @@ namespace TogawaSakiko.NativeCode.Diagnostics;
 
 internal static class N6BatchDiagnostics
 {
-    private sealed class Session;
-
     private sealed class ProbeReward : Reward
     {
         private readonly bool _selectionSucceeds;
@@ -64,23 +61,22 @@ internal static class N6BatchDiagnostics
         }
     }
 
-    private static readonly ConditionalWeakTable<CombatState, Session> Sessions = new();
+    // Once per game process: the test seed can offer another A Split Moment later in the
+    // run (it does on v0.113.0), and a later combat must not re-run the contract with
+    // state left over from the first pass.
+    private static bool _started;
 
     public static async Task RunInCombatAsync(PlayerChoiceContext choiceContext, CardModel sourceCard)
     {
-        if (!NativeSmokeTrace.N6ContractEnabled)
+        if (!NativeSmokeTrace.N6ContractEnabled || _started)
         {
             return;
         }
+        _started = true;
 
         CombatState combatState = sourceCard.CombatState as CombatState
             ?? sourceCard.Owner.Creature.CombatState as CombatState
             ?? throw Failure("could not resolve the active combat");
-        if (Sessions.TryGetValue(combatState, out _))
-        {
-            return;
-        }
-        Sessions.Add(combatState, new Session());
 
         Player player = sourceCard.Owner;
         CombatRoom room = player.RunState.CurrentRoom as CombatRoom
@@ -258,7 +254,10 @@ internal static class N6BatchDiagnostics
             target);
         Require(targetBlockBefore + 100m - target.Block == 12m &&
                 player.Creature.GetPower<OneTwoPunchPower>() is null,
-            "Orange Milk Jelly did not double exactly one Attack and consume itself");
+            "Orange Milk Jelly did not double exactly one Attack and consume itself " +
+            $"(blockLost={targetBlockBefore + 100m - target.Block}, " +
+            $"remainingDoubleTap={player.Creature.GetPower<OneTwoPunchPower>()?.Amount.ToString() ?? "none"}, " +
+            $"strength={player.Creature.GetPower<StrengthPower>()?.Amount ?? 0})");
         await CardPileCmd.RemoveFromCombat(doubled, skipVisuals: true);
         await RemoveAddedBlockAsync(choiceContext, target, targetBlockBefore);
 
@@ -391,7 +390,7 @@ internal static class N6BatchDiagnostics
             decimal blockBeforePlay = target.Block;
             TheMoonlightSonataCard moonlight;
             // An empty selection skips Moonlight Sonata's purge so only its damage is measured.
-            using (CardSelectCmd.PushSelector(new TestCardSelector()))
+            using (DiagnosticCardSelectors.Push(new TestCardSelector()))
             {
                 moonlight = await CreateAndAutoPlayAsync<TheMoonlightSonataCard>(
                     combatState,

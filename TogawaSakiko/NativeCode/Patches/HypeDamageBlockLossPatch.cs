@@ -1,8 +1,11 @@
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Hooks;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
 using TogawaSakiko.NativeCode.Models.Powers;
 
@@ -11,26 +14,47 @@ namespace TogawaSakiko.NativeCode.Patches;
 [HarmonyPatch(typeof(Hook), nameof(Hook.BeforeDamageReceived))]
 internal static class HypeBeforeDamageBlockLossPatch
 {
-    private static void Postfix(Creature target, decimal amount, ValueProp props, ref Task __result)
+    private static void Postfix(
+        IRunState runState,
+        ICombatState? combatState,
+        Creature target,
+        decimal amount,
+        ValueProp props,
+        Creature? dealer,
+        CardModel? cardSource,
+        ref Task __result)
     {
-        __result = PreparePreventionAsync(__result, target, amount, props);
+        __result = PreparePreventionAsync(__result, runState, combatState, target, amount, props, dealer, cardSource);
     }
 
-    private static async Task PreparePreventionAsync(Task hooks, Creature target, decimal amount, ValueProp props)
+    private static async Task PreparePreventionAsync(
+        Task hooks,
+        IRunState runState,
+        ICombatState? combatState,
+        Creature target,
+        decimal amount,
+        ValueProp props,
+        Creature? dealer,
+        CardModel? cardSource)
     {
         await hooks;
 
         // Native damage uses the pet owner's block when the target is a pet.
         Creature blockOwner = target.PetOwner?.Creature ?? target;
         HypePower? hype = blockOwner.GetPower<HypePower>();
-        if (props.HasFlag(ValueProp.Unblockable) ||
-            amount < 1m ||
+        if (props.HasFlag(ValueProp.Unblockable))
+        {
+            return;
+        }
+
+        decimal blockDamage = DamageReachingBlock(runState, combatState, target, amount, props, dealer, cardSource);
+        if (blockDamage < 1m ||
             !HypeBlockLossPolicy.CanPreventExplicitLoss(
                 CombatManager.Instance.IsInProgress,
                 CombatManager.Instance.IsEnding,
                 blockOwner.IsDead,
                 blockOwner.Block,
-                amount,
+                blockDamage,
                 hype?.Amount ?? 0))
         {
             return;
@@ -41,6 +65,32 @@ internal static class HypeBeforeDamageBlockLossPatch
         // during those hooks cannot take this hit's prevention.
         await hype!.ConsumeOneAsync();
         HypeDamageBlockLossPatch.Arm(blockOwner);
+    }
+
+    // Since game v0.113.0 CreatureCmd.Damage lets a pre-block target (the Wuppy pet) take
+    // powered attacks on its owner before block, and only its overkill reaches block.
+    // Mirror that step so a hit Wuppy fully absorbs does not spend Hype.
+    private static decimal DamageReachingBlock(
+        IRunState runState,
+        ICombatState? combatState,
+        Creature target,
+        decimal amount,
+        ValueProp props,
+        Creature? dealer,
+        CardModel? cardSource)
+    {
+        // Native passes the unmodified amount here; Wuppy's redirect ignores it.
+        Creature? preBlockTarget = Hook.ModifyPreBlockDamageTarget(combatState, target, amount, props, dealer);
+        if (preBlockTarget is null)
+        {
+            return amount;
+        }
+
+        decimal hpLoss = Hook.ModifyHpLost(
+            runState, combatState, target, amount, props, dealer, cardSource, HpLossHookPhase.BeforeWuppy, out _);
+        int currentHp = preBlockTarget.CurrentHp;
+        int absorbed = (int)Math.Clamp(hpLoss, 0m, 999999999m);
+        return currentHp > 0 && hpLoss >= currentHp ? Math.Max(absorbed - currentHp, 0) : 0m;
     }
 }
 

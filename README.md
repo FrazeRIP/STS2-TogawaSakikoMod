@@ -6,12 +6,13 @@ This is a port of the [original Slay the Spire mod](https://steamcommunity.com/s
 
 ## Status
 
-- Version **0.1.3**, in development. It targets Slay the Spire 2 **v0.111.0**.
+- Version **0.2.0-beta.1**, in development. It needs Slay the Spire 2 **v0.113.0**, from Steam's `public-beta` branch. Later beta versions haven't been tested.
+- It doesn't run on game v0.111.0. For that version, use the [0.1.3 source](https://github.com/FrazeRIP/STS2-TogawaSakikoMod/tree/c511912).
 - Single-player runs are playable from start to finish.
 - Some artwork is still placeholder.
 - The original mod's custom acts, enemies and endings are not part of this port.
 
-See the [current state](docs/CURRENT_STATE.md) for the full list of what works.
+See the [current state](docs/CURRENT_STATE.md) for the full list of what works, and the [v0.113.0 port notes](docs/GAME_V0113_BETA_PORT.md) for what changed and what was tested.
 
 ## Install
 

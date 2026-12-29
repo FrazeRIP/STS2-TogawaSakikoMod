@@ -23,7 +23,7 @@ public class BlazingHairband : SakikoRelicModel
 
     public override RelicRarity Rarity => RelicRarity.Ancient;
 
-    public override bool IsAllowed(IRunState runState)
+    protected override bool IsAllowedInternal(IRunState runState)
     {
         return runState.Players.Any(player =>
             player.Relics.OfType<StarterRelicTogawaSakiko>().Any(relic => !relic.IsMelted));

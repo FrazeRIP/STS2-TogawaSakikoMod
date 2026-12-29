@@ -22,6 +22,7 @@ public sealed class CharismaticFormPower : PowerModel
         typeof(CurlUpPower),
         typeof(EnragePower),
         typeof(EscapeArtistPower),
+        typeof(ExplosivePower),
         typeof(FlutterPower),
         typeof(GalvanicPower),
         typeof(HardToKillPower),

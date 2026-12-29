@@ -553,11 +553,17 @@ internal static class N3ContractDiagnostics
         WeakPower copiedWeak = weakCopyResult.AppliedPower as WeakPower
             ?? throw new InvalidOperationException("duration power was not copied");
         Require(copiedWeak.Amount == 2, "duration power amount was not preserved");
-        Require(copiedWeak.SkipNextDurationTick, "native player-debuff duration policy was bypassed");
+        // Since game v0.113.0 a player debuff skips its first duration tick only when it is
+        // applied during the enemy turn.
+        bool nativeSkip = combatState.CurrentSide == CombatSide.Enemy;
+        Require(copiedWeak.SkipNextDurationTick == nativeSkip, "native player-debuff duration policy was bypassed");
+        if (nativeSkip)
+        {
+            await PowerCmd.TickDownDuration(copiedWeak);
+            Require(copiedWeak.Amount == 2 && !copiedWeak.SkipNextDurationTick, "first native duration skip was not preserved");
+        }
         await PowerCmd.TickDownDuration(copiedWeak);
-        Require(copiedWeak.Amount == 2 && !copiedWeak.SkipNextDurationTick, "first native duration skip was not preserved");
-        await PowerCmd.TickDownDuration(copiedWeak);
-        Require(copiedWeak.Amount == 1, "duration power did not tick after its native skip");
+        Require(copiedWeak.Amount == 1, "duration power did not tick on its first unprotected tick");
         await PowerCmd.Remove(copiedWeak);
         await PowerCmd.Remove(sourceWeak);
 
@@ -721,11 +727,13 @@ internal static class N3ContractDiagnostics
     private static async Task ScheduleVisualQueueRemovalScenarioAsync(Session session, CombatState combatState)
     {
         CardModel persistentCard = await AddPersistentAsync<DesireCard>(session.Player);
+        // Add with native visuals so the copy has a hand holder like a played card. Since game
+        // v0.113.0 the play queue logs an error for a local hand card enqueued without one.
         CardModel combatCopy = await AddLinkedCombatCopyAsync(
             combatState,
             persistentCard,
             PileType.Hand,
-            skipVisuals: true);
+            skipVisuals: false);
         int hookCountBefore = GetBeforeRemovalHookCount(session, persistentCard);
         int historyCountBefore = GetRemovalHistoryCount(session.Player);
         int postRemovalEvents = 0;

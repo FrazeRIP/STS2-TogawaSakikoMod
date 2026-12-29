@@ -15,6 +15,7 @@ using TogawaSakiko.NativeCode.Models.Powers;
 using TogawaSakiko.NativeCode.Presentation.Godot;
 using TogawaSakiko.NativeCode.Tracking;
 using SakikoCrueltyPower = TogawaSakiko.NativeCode.Models.Powers.CrueltyPower;
+using EncorePower = TogawaSakiko.NativeCode.Models.Powers.EncorePower;
 
 namespace TogawaSakiko.NativeCode.Diagnostics;
 
@@ -1114,6 +1115,7 @@ internal static class N5PureContractTests
             ModelDb.Power<CurlUpPower>(),
             ModelDb.Power<EnragePower>(),
             ModelDb.Power<EscapeArtistPower>(),
+            ModelDb.Power<ExplosivePower>(),
             ModelDb.Power<FlutterPower>(),
             ModelDb.Power<GalvanicPower>(),
             ModelDb.Power<HardToKillPower>(),
@@ -1146,7 +1148,7 @@ internal static class N5PureContractTests
             ModelDb.Power<VitalSparkPower>(),
             ModelDb.Power<WitheringPresencePower>()
         ];
-        Require(CharismaticFormPower.ExcludedEnemyPowerTypeCount == 41 &&
+        Require(CharismaticFormPower.ExcludedEnemyPowerTypeCount == 42 &&
                 excludedEnemyPowers.Length == CharismaticFormPower.ExcludedEnemyPowerTypeCount &&
                 excludedEnemyPowers.All(CharismaticFormPower.IsExcludedEnemyPower),
             "Charismatic Form exact enemy-power exclusion list");

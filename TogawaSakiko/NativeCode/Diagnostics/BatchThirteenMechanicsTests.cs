@@ -54,7 +54,7 @@ internal static class BatchThirteenMechanicsTests
             await Clear();
             var water = await Card<SymbolIIIWaterCard>(up); before = enemy.Block;
             await water.OnPlayWrapper(context, enemy, false, Zero);
-            require(before - enemy.Block == (up ? 20 : 14) && enemy.IsStunned && !creature.HasPower<AmbergrisPower>(), "Water damage and native stun without extra turn");
+            require(before - enemy.Block == (up ? 20 : 14) && enemy.IsStunned && !creature.HasPower<ExtraTurnPower>(), "Water damage and native stun without extra turn");
             await Clear();
             await PowerCmd.Apply<DexterityPower>(context, creature, 3, creature, source);
             await PowerCmd.Apply<StrengthPower>(context, creature, 2, creature, source);
@@ -74,12 +74,12 @@ internal static class BatchThirteenMechanicsTests
         var temporary = await Card<DesuWaCard>();
         int total = owner.Deck.Cards.OfType<DesuWaCard>().Count();
         var ether = await Card<EtherCard>(); int oldBlock = enemy.Block;
-        using (CardSelectCmd.PushSelector(new FixedSelector(one.PersistentCard))) await ether.OnPlayWrapper(context, enemy, false, Zero);
+        using (DiagnosticCardSelectors.Push(new FixedSelector(one.PersistentCard))) await ether.OnPlayWrapper(context, enemy, false, Zero);
         require(!owner.Deck.Cards.OfType<DesuWaCard>().Any() && one.CombatCard!.HasBeenRemovedFromState && two.CombatCard!.HasBeenRemovedFromState,
             "Ether removes all same-name permanent cards irrespective of upgrades");
         require(temporary.Pile?.Type == PileType.Hand && oldBlock - enemy.Block == 2 * total, "Ether excludes temporary cards from removal and hit count");
         ether = await Card<EtherCard>(true); int count = owner.Deck.Cards.Count; oldBlock = enemy.Block;
-        using (CardSelectCmd.PushSelector(new FixedSelector())) await ether.OnPlayWrapper(context, enemy, false, Zero);
+        using (DiagnosticCardSelectors.Push(new FixedSelector())) await ether.OnPlayWrapper(context, enemy, false, Zero);
         require(owner.Deck.Cards.Count == count + 1 && enemy.Block == oldBlock, "Skipping Ether still adds curse but deals no damage");
         await Clear();
         var expired = (ImprovisationCard)(await PersistentDeckMutation.AddCanonicalAsync<ImprovisationCard>(owner, skipVisuals: true)).cardAdded;
@@ -97,7 +97,7 @@ internal static class BatchThirteenMechanicsTests
                 (await PersistentDeckMutation.AddCanonicalWithCombatCopyAsync<StrikeTogawaSakiko>(owner, skipPersistentVisuals: true)).CombatCard!;
             if (!temporarySource) CardCmd.Upgrade(target, CardPreviewStyle.None);
             var copy = await Card<AsYourHeartDesiresCard>(); var before = owner.Deck.Cards.ToHashSet();
-            using (CardSelectCmd.PushSelector(new FixedSelector(target))) await copy.OnPlayWrapper(context, null, false, Zero);
+            using (DiagnosticCardSelectors.Push(new FixedSelector(target))) await copy.OnPlayWrapper(context, null, false, Zero);
             var added = owner.Deck.Cards.Except(before).Single();
             require(added.IsUpgraded == temporarySource && PersistentDeckMutation.SnapshotLinkedCombatCopies(added).Count == 1,
                 "Heart Desires copies permanent version when available, otherwise temporary hand card");
@@ -124,7 +124,7 @@ internal static class BatchThirteenMechanicsTests
         await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Hand, owner);
         var sacrifice = variant == "ether" ? (await PersistentDeckMutation.AddCanonicalAsync<DesireCard>(owner, skipVisuals: true)).cardAdded : null;
         var before = owner.Deck.Cards.ToHashSet();
-        using (CardSelectCmd.PushSelector(new FixedSelector(sacrifice))) await card.OnPlayWrapper(context, card.TargetType == TargetType.AnyEnemy ? last : null, false, Zero);
+        using (DiagnosticCardSelectors.Push(new FixedSelector(sacrifice))) await card.OnPlayWrapper(context, card.TargetType == TargetType.AnyEnemy ? last : null, false, Zero);
         require(last.IsDead, "Element failed to kill final enemy");
         require(!owner.Deck.Cards.Except(before).Any(), "Element added permanent curse after lethal damage");
     }

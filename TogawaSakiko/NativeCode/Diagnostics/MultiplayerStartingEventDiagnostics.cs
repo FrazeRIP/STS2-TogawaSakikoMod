@@ -67,7 +67,7 @@ internal static class MultiplayerStartingEventDiagnostics
         var selected = new Dictionary<ulong, int>();
         var chosenTitles = new Dictionary<ulong, string>();
         var rewardCounts = new Dictionary<ulong, int>();
-        using IDisposable selector = CardSelectCmd.UseSelector(new FirstCardSelector(), localOnly: true);
+        using IDisposable selector = DiagnosticCardSelectors.UseLocal(new FirstCardSelector());
         foreach (Player owner in state.Players)
         {
             EventModel ownerEvent = manager.EventSynchronizer.GetEventForPlayer(owner);

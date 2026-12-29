@@ -149,7 +149,7 @@ internal static class AncientRewardDiagnostics
             handCard.DeckVersion = original;
             await CardPileCmd.AddGeneratedCardToCombat(handCard, PileType.Hand, player);
             HashSet<CardModel> beforeCopy = player.Deck.Cards.ToHashSet();
-            using (CardSelectCmd.PushSelector(new Selector(handCard)))
+            using (DiagnosticCardSelectors.Push(new Selector(handCard)))
                 await PlayAsync<AsYourHeartDesiresCard>(combat, player, context, null);
             CardModel copy = player.Deck.Cards.Single(c => !beforeCopy.Contains(c));
             Require(copy.Id == original.Id && copy.CurrentUpgradeLevel == original.CurrentUpgradeLevel && !ReferenceEquals(copy, original),
@@ -168,7 +168,7 @@ internal static class AncientRewardDiagnostics
             int blockBefore = target.Block;
             bool selectedBeforeDamage = false;
             TheThirdMovementCard played;
-            using (CardSelectCmd.PushSelector(new Selector(victim, () => selectedBeforeDamage = target.Block == blockBefore)))
+            using (DiagnosticCardSelectors.Push(new Selector(victim, () => selectedBeforeDamage = target.Block == blockBefore)))
                 played = await PlayAsync<TheThirdMovementCard>(combat, player, context, target, upgraded);
             Require(selectedBeforeDamage && !player.Deck.Cards.Contains(victim) && addition.CombatCard!.HasBeenRemovedFromState,
                 "purge did not precede damage");
@@ -177,7 +177,7 @@ internal static class AncientRewardDiagnostics
         }
         int skippedBlockBefore = target.Block;
         int skippedDeckSize = player.Deck.Cards.Count;
-        using (CardSelectCmd.PushSelector(new TestCardSelector()))
+        using (DiagnosticCardSelectors.Push(new TestCardSelector()))
             await PlayAsync<TheThirdMovementCard>(combat, player, context, target);
         Require(skippedBlockBefore - target.Block == 30 && player.Deck.Cards.Count == skippedDeckSize,
             "a skipped purge suppressed damage or still removed a card");
@@ -190,7 +190,7 @@ internal static class AncientRewardDiagnostics
             player, skipPersistentVisuals: true);
         await CreatureCmd.LoseBlock(context, target, target.Block, player.Creature);
         await CreatureCmd.SetCurrentHp(target, 1m);
-        using (CardSelectCmd.PushSelector(new Selector(lethalVictim.PersistentCard!)))
+        using (DiagnosticCardSelectors.Push(new Selector(lethalVictim.PersistentCard!)))
             await PlayAsync<TheThirdMovementCard>(combat, player, context, target);
         Require(target.IsDead && !player.Deck.Cards.Contains(lethalVictim.PersistentCard!) &&
                 lethalVictim.CombatCard!.HasBeenRemovedFromState, "killing blow skipped the purge");
@@ -301,7 +301,7 @@ internal static class AncientRewardDiagnostics
             }
             Require(CardFactory.CreateForReward(first, 3, CardCreationOptions.ForRoom(first, RoomType.Monster))
                 .All(c => c.Card.Rarity != CardRarity.Ancient), "normal rewards admitted an Ancient card");
-            Require(CardFactory.CreateForMerchant(first, choices, CardType.Power).Card.Rarity != CardRarity.Ancient,
+            Require(CardFactory.CreateForMerchant(first, choices, [], CardType.Power).Card.Rarity != CardRarity.Ancient,
                 "merchant admitted an Ancient card");
         }
         Require(sawTome, "Darv probe did not exercise Dusty Tome");

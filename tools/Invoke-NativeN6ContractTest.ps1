@@ -116,7 +116,7 @@ $runSave = $null
 $saveReady = $false
 
 $requiredGameplayMarkers = @(
-    'Phase N6 pure contract tests passed (179 assertions).',
+    'Phase N6 pure contract tests passed (181 assertions).',
     'Embarking on a singleplayer TOGAWASAKIKO-TOGAWA_SAKIKO run.',
     'Phase N6 contract: Darkstone Periapt direct acquisition was replaced by another Event relic.',
     'Phase N6 contract: Blazing Hairband boss swap, random persistent add, disabled-card exclusion, and combat idempotence passed.',
@@ -218,7 +218,7 @@ $reloadIssueLines = @(
 
 $summary = [pscustomobject]@{
     Seed = $Seed
-    PureAssertionCount = 179
+    PureAssertionCount = 181
     GameplayMarkerCount = $requiredGameplayMarkers.Count
     GameplayMarkersPassed = $true
     RelicsVerified = 11

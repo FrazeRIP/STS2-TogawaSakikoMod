@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
@@ -44,17 +45,20 @@ internal static class SakikoResourceAudioPatch
     }
 }
 
+// Since game v0.113.0 every CreatureCmd.Damage overload, and AttackCommand directly,
+// funnels into this DamageTargetData root.
 [HarmonyPatch(
     typeof(CreatureCmd),
     nameof(CreatureCmd.Damage),
     [
         typeof(PlayerChoiceContext),
-        typeof(IEnumerable<Creature>),
+        typeof(IEnumerable<DamageTargetData>),
         typeof(decimal),
         typeof(ValueProp),
         typeof(Creature),
         typeof(CardModel),
-        typeof(CardPlay)
+        typeof(CardPlay),
+        typeof(ModifyDamageHookType)
     ])]
 internal static class SakikoHurtVoicePatch
 {

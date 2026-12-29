@@ -96,12 +96,18 @@ internal static partial class N5BatchDiagnostics
                 player.Creature,
                 null)
             ?? throw new InvalidOperationException("Could not apply DolorisPower scaffold.");
-        Require(doloris.SkipNextDurationTick, "DolorisPower did not receive native player-debuff tick protection");
+        // Since game v0.113.0 a player debuff skips its first duration tick only when it is
+        // applied during the enemy turn.
+        bool nativeSkip = player.Creature.CombatState?.CurrentSide == CombatSide.Enemy;
+        Require(doloris.SkipNextDurationTick == nativeSkip, "DolorisPower did not follow native player-debuff tick protection");
+        if (nativeSkip)
+        {
+            await doloris.AfterSideTurnEnd(choiceContext, CombatSide.Enemy, [target]);
+            Require(player.Creature.GetPower<DolorisPower>() == doloris && !doloris.SkipNextDurationTick,
+                "DolorisPower did not consume only its protected first tick");
+        }
         await doloris.AfterSideTurnEnd(choiceContext, CombatSide.Enemy, [target]);
-        Require(player.Creature.GetPower<DolorisPower>() == doloris && !doloris.SkipNextDurationTick,
-            "DolorisPower did not consume only its protected first tick");
-        await doloris.AfterSideTurnEnd(choiceContext, CombatSide.Enemy, [target]);
-        Require(player.Creature.GetPower<DolorisPower>() is null, "DolorisPower did not expire on its next duration tick");
+        Require(player.Creature.GetPower<DolorisPower>() is null, "DolorisPower did not expire on its first unprotected tick");
 
         OblivionisPower oblivionis = await PowerCmd.Apply<OblivionisPower>(
                 choiceContext,
@@ -110,13 +116,16 @@ internal static partial class N5BatchDiagnostics
                 player.Creature,
                 null)
             ?? throw new InvalidOperationException("Could not apply OblivionisPower scaffold.");
-        Require(oblivionis.SkipNextDurationTick, "OblivionisPower did not receive native player-debuff tick protection");
-        await oblivionis.AfterSideTurnEnd(choiceContext, CombatSide.Enemy, [target]);
-        Require(player.Creature.GetPower<OblivionisPower>() == oblivionis && !oblivionis.SkipNextDurationTick,
-            "OblivionisPower did not consume only its protected first tick");
+        Require(oblivionis.SkipNextDurationTick == nativeSkip, "OblivionisPower did not follow native player-debuff tick protection");
+        if (nativeSkip)
+        {
+            await oblivionis.AfterSideTurnEnd(choiceContext, CombatSide.Enemy, [target]);
+            Require(player.Creature.GetPower<OblivionisPower>() == oblivionis && !oblivionis.SkipNextDurationTick,
+                "OblivionisPower did not consume only its protected first tick");
+        }
         await oblivionis.AfterSideTurnEnd(choiceContext, CombatSide.Enemy, [target]);
         Require(player.Creature.GetPower<OblivionisPower>() is null,
-            "OblivionisPower did not expire on its next duration tick");
+            "OblivionisPower did not expire on its first unprotected tick");
     }
 
     private static async Task VerifyMelodiaAndDivinityAsync(

@@ -67,11 +67,11 @@ internal static class BatchFourteenMechanicsTests
             var original = await PersistentDeckMutation.AddCanonicalWithCombatCopyAsync<StrikeTogawaSakiko>(owner, skipPersistentVisuals: true);
             var temp = await Card<DefendTogawaSakiko>();
             deckCount = owner.Deck.Cards.Count;
-            using (CardSelectCmd.PushSelector(new FixedSelector(original.CombatCard!, temp))) await imprisoned.OnPlayWrapper(context, null, false, Zero);
+            using (DiagnosticCardSelectors.Push(new FixedSelector(original.CombatCard!, temp))) await imprisoned.OnPlayWrapper(context, null, false, Zero);
             desires = PileType.Hand.GetPile(owner).Cards.OfType<DesireCard>().ToArray();
             require(desires.Length == 2 && desires.All(c => c.Keywords.Contains(CardKeyword.Retain) && c.IsUpgraded == up) && owner.Deck.Cards.Count == deckCount && owner.Deck.Cards.Contains(original.PersistentCard), "Imprisoned transforms chosen hand cards with Retain without changing permanent cards");
             imprisoned = await Card<ImprisonedXIICard>(up);
-            using (CardSelectCmd.PushSelector(new FixedSelector())) await imprisoned.OnPlayWrapper(context, null, false, Zero);
+            using (DiagnosticCardSelectors.Push(new FixedSelector())) await imprisoned.OnPlayWrapper(context, null, false, Zero);
             require(PileType.Hand.GetPile(owner).Cards.OfType<DesireCard>().Count() == 2, "Imprisoned allows zero selections");
             await Clear();
         }

@@ -90,14 +90,14 @@ internal static class BatchElevenMechanicsTests
             await CardPileCmd.Add(attack, PileType.Draw);
             var pride = await Card<PrideCard>(upgraded);
             deck = owner.Deck.Cards.Count;
-            using (CardSelectCmd.PushSelector(new FixedSelector(attack))) await pride.OnPlayWrapper(context, null, false, Zero);
+            using (DiagnosticCardSelectors.Push(new FixedSelector(attack))) await pride.OnPlayWrapper(context, null, false, Zero);
             require(attack.Pile?.Type == PileType.Hand && pride.Pile?.Type == PileType.Draw && PileType.Draw.GetPile(owner).Cards.Last() == pride,
                 "Pride selects attack then returns itself to top");
             require(owner.Deck.Cards.Count == deck, "Pride retrieval does not change the permanent deck");
             await Clear();
             var masks = await Card<MasksCard>(upgraded);
             var original = await PersistentDeckMutation.AddCanonicalWithCombatCopyAsync<DefendTogawaSakiko>(owner, skipPersistentVisuals: true);
-            using (CardSelectCmd.PushSelector(new FixedSelector(original.CombatCard!))) await masks.OnPlayWrapper(context, null, false, Zero);
+            using (DiagnosticCardSelectors.Push(new FixedSelector(original.CombatCard!))) await masks.OnPlayWrapper(context, null, false, Zero);
             require(creature.GetPower<StrengthPower>()?.Amount == 2 && !creature.HasPower<DazzlingPower>(), "Masks works without Dazzling");
             require(owner.Deck.Cards.Contains(original.PersistentCard!) && PileType.Hand.GetPile(owner).Cards.OfType<MasksCard>().Any(c => c.IsUpgraded == upgraded && c.DeckVersion is null),
                 "Masks transforms combat card only, preserving source upgrade");

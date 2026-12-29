@@ -32,6 +32,7 @@ internal static class SakikoMultiplayerNeowPatch
         player?.Character is SakikoCharacter &&
         player.RunState.Players.Count > 1 &&
         player.RunState.GameMode == GameMode.Standard &&
+        !player.RunState.IsCustomGame &&
         player.RunState.CurrentActIndex == 0 &&
         player.RunState.ExtraFields.StartedWithNeow &&
         player.RunState.Modifiers.Count == 0;

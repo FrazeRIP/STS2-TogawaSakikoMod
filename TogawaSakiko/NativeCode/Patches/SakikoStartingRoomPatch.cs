@@ -32,8 +32,10 @@ internal static class SakikoStartingRoomPatch
         }
     }
 
+    // Since game v0.113.0 custom runs are GameMode.Standard with IsCustomGame set.
     internal static bool ShouldReplace(IRunState runState) =>
         runState.GameMode == GameMode.Standard &&
+        !runState.IsCustomGame &&
         runState.CurrentActIndex == 0 &&
         runState.ExtraFields.StartedWithNeow &&
         runState.Players.Count == 1 &&

@@ -9,6 +9,7 @@ using TogawaSakiko.NativeCode.Commands;
 using TogawaSakiko.NativeCode.Models.Cards;
 using TogawaSakiko.NativeCode.Models.Powers;
 using static TogawaSakiko.NativeCode.Diagnostics.MechanicsTestSupport;
+using EncorePower = TogawaSakiko.NativeCode.Models.Powers.EncorePower;
 
 namespace TogawaSakiko.NativeCode.Diagnostics;
 
@@ -194,7 +195,7 @@ internal static class BatchSixteenMechanicsTests
             await Clear();
             var kiss = await Card<KillKiSSCard>(up);
             var kissDeckBefore = owner.Deck.Cards.ToHashSet();
-            using (CardSelectCmd.PushSelector(new FixedSelector())) await kiss.OnPlayWrapper(context, enemy, false, Zero);
+            using (DiagnosticCardSelectors.Push(new FixedSelector())) await kiss.OnPlayWrapper(context, enemy, false, Zero);
             var added = owner.Deck.Cards.Except(kissDeckBefore).ToArray();
             require(added.Length == 1 && added[0] is DesireCard && added[0].IsUpgraded == up && kiss.Pile?.Type == PileType.Exhaust, "Kill Kiss adds one Desire with matching upgrade and exhausts");
         }
@@ -229,7 +230,7 @@ internal static class BatchSixteenMechanicsTests
         var thirds = new List<CardModel>();
         for (int i=0;i<3;i++) thirds.Add((await PersistentDeckMutation.AddCanonicalAsync<DefendTogawaSakiko>(owner, skipVisuals:true)).cardAdded);
         var third = await Card<TheThirdMovementCard>(true); decimal blockBefore=enemy.Block;
-        using (CardSelectCmd.PushSelector(new FixedSelector(thirds.ToArray()))) await third.OnPlayWrapper(context, enemy, false, Zero);
+        using (DiagnosticCardSelectors.Push(new FixedSelector(thirds.ToArray()))) await third.OnPlayWrapper(context, enemy, false, Zero);
         require(thirds.All(c=>!owner.Deck.Cards.Contains(c)) && blockBefore-enemy.Block==30 && third.EnergyCost.GetWithModifiers(CostModifiers.None)==0, "Third Movement removes three and deals thirty; upgrade zero cost");
         await Clear();
         for (int i = 0; i < 7; i++) {
@@ -237,7 +238,7 @@ internal static class BatchSixteenMechanicsTests
             await CardPileCmd.Add(setup.CombatCard!, PileType.Discard);
         }
         var fool=await Card<MementoMoriCard>(); int beforeDeck=owner.Deck.Cards.Count;
-        using (CardSelectCmd.PushSelector(new FixedSelector())) await fool.OnPlayWrapper(context,enemy,false,Zero);
+        using (DiagnosticCardSelectors.Push(new FixedSelector())) await fool.OnPlayWrapper(context,enemy,false,Zero);
         require(owner.Deck.Cards.Count==beforeDeck && !creature.HasPower<MonsterDivinityPower>(), "Memento play only deals damage without purging or entering Divinity");
         foreach (bool up in new[] { false, true })
         {

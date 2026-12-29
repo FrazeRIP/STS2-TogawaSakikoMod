@@ -112,8 +112,11 @@ internal static class SakikoCardLibraryVisibilityPatch
     private static void Postfix(NCardLibraryGrid __instance)
     {
         // Include starters and generated cards for inspection without adding them to normal card reward pools.
-        ((HashSet<CardModel>)UnlockedCardsField.GetValue(__instance)!).UnionWith(
-            ModelDb.CardPool<TogawaSakikoCardPool>().AllCards.Where(TogawaSakikoCardPool.IsVisibleInLibrary));
+        // Since game v0.113.0 the grid tracks unlocked cards by ModelId.
+        ((HashSet<ModelId>)UnlockedCardsField.GetValue(__instance)!).UnionWith(
+            ModelDb.CardPool<TogawaSakikoCardPool>().AllCards
+                .Where(TogawaSakikoCardPool.IsVisibleInLibrary)
+                .Select(card => card.Id));
     }
 }
 
