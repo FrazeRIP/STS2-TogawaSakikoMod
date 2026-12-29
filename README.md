@@ -50,3 +50,9 @@ The finished mod is in `TogawaSakiko/artifacts/stage/TogawaSakiko`.
 ## Credits
 
 Made by [Project Despair](https://projectdespair.com/). This is an unofficial fan project, not affiliated with Mega Crit or Bushiroad.
+
+## License
+
+**Only the source code is open source**, under the [MIT License](LICENSE).
+
+Everything else, including artwork, animations, audio, text and translations, is **all rights reserved** by Project Despair or its respective owners. Please don't copy, modify or reuse it without permission.
